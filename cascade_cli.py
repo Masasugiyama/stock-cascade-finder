@@ -112,3 +112,25 @@ def run_cascade(theme: str, model: str = "gemini-flash-lite-latest") -> CascadeR
         tier3_unexpected=[StockCandidate(**x) for x in norm["tier3_unexpected"]],
         source=f"gemini:{model}"
     )
+
+
+def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description="Stock Cascade Finder CLI")
+    parser.add_argument("theme", nargs="?", default="防衛ドローン", help="抽出テーマ")
+    parser.add_argument("--model", default="gemini-3.5-flash-lite", help="Gemini モデル名")
+    parser.add_argument("--json", action="store_true", help="JSON形式で出力")
+    args = parser.parse_args()
+    result = run_cascade(args.theme, args.model)
+    if args.json:
+        print(result.model_dump_json(indent=2))
+    else:
+        print(f"[{result.theme}] ({result.source})")
+        for tier in ("upstream", "tier1", "tier2", "tier3_unexpected"):
+            items = getattr(result, tier)
+            print(f"- {tier}: {len(items)}件")
+            for it in items:
+                print(f"  * {it.ticker} {it.name} ({it.market}) - {it.reason}")
+
+if __name__ == "__main__":
+    main()
