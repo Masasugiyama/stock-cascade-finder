@@ -57,5 +57,14 @@ class TestCascadeApi(unittest.TestCase):
         self.assertGreaterEqual(res.status_code, 500)
 
 
+
+    def test_cascade_endpoint_rejects_blank_theme(self):
+        res = self.client.post(
+            "/api/cascade",
+            json={"theme": "   ", "model": "gemini-flash-lite-latest"},
+        )
+        self.assertEqual(res.status_code, 422)
+
+
 if __name__ == "__main__":
     unittest.main()
