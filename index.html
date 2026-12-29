@@ -1,0 +1,52 @@
+﻿<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stock Cascade Finder</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 32px auto; padding: 0 16px; }
+    .bar { display: flex; gap: 8px; margin-bottom: 16px; }
+    input { flex: 1; padding: 10px; font-size: 16px; }
+    button { padding: 10px 16px; font-size: 15px; cursor: pointer; }
+    pre { background: #f4f4f6; padding: 14px; border-radius: 8px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>Stock Cascade Finder</h1>
+  <div class="bar">
+    <input id="theme" placeholder="例: 深夜電力とEV、防衛ドローン、再エネ蓄電池" />
+    <button id="voice" type="button">音声</button>
+    <button id="run" type="button">抽出</button>
+  </div>
+  <div id="status">待機中</div>
+  <pre id="out"></pre>
+  <script>
+    const themeEl = document.getElementById("theme");
+    const statusEl = document.getElementById("status");
+    const outEl = document.getElementById("out");
+    document.getElementById("run").onclick = async () => {
+      const theme = themeEl.value.trim();
+      if (!theme) return;
+      statusEl.textContent = "解析中...";
+      const res = await fetch("/api/cascade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theme })
+      });
+      const data = await res.json();
+      statusEl.textContent = "完了 (" + data.source + ")";
+      outEl.textContent = JSON.stringify(data, null, 2);
+    };
+    document.getElementById("voice").onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert("このブラウザは音声入力に未対応です"); return; }
+      const rec = new SR();
+      rec.lang = "ja-JP";
+      statusEl.textContent = "話してください...";
+      rec.onresult = (e) => { themeEl.value = e.results[0][0].transcript; statusEl.textContent = "音声入力完了"; };
+      rec.start();
+    };
+  </script>
+</body>
+</html>
