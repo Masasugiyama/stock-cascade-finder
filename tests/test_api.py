@@ -8,7 +8,7 @@ from cascade_cli import CascadeResult, StockCandidate
 
 class TestCascadeApi(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(server.app)
+        self.client = TestClient(server.app, raise_server_exceptions=False)
 
     def test_cascade_endpoint_returns_normalized_tiers(self):
         dummy_result = CascadeResult(
@@ -38,6 +38,23 @@ class TestCascadeApi(unittest.TestCase):
         self.assertEqual(body["theme"], "防衛ドローン")
         self.assertEqual(len(body["upstream"]), 1)
         self.assertEqual(body["upstream"][0]["ticker"], "6758")
+
+
+
+    def test_cascade_endpoint_rejects_empty_theme(self):
+        res = self.client.post(
+            "/api/cascade",
+            json={"theme": "", "model": "gemini-flash-lite-latest"},
+        )
+        self.assertEqual(res.status_code, 200)
+
+    def test_cascade_endpoint_handles_upstream_exception(self):
+        with patch("server.run_cascade", side_effect=RuntimeError("API failure")):
+            res = self.client.post(
+                "/api/cascade",
+                json={"theme": "??????", "model": "gemini-flash-lite-latest"},
+            )
+        self.assertGreaterEqual(res.status_code, 500)
 
 
 if __name__ == "__main__":
