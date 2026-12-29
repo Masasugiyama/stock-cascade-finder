@@ -46,7 +46,7 @@ class TestCascadeApi(unittest.TestCase):
             "/api/cascade",
             json={"theme": "", "model": "gemini-flash-lite-latest"},
         )
-        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.status_code, 422)
 
     def test_cascade_endpoint_handles_upstream_exception(self):
         with patch("server.run_cascade", side_effect=RuntimeError("API failure")):
